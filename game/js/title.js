@@ -78,15 +78,31 @@ function screen({ unlocked = 1, allActs = false, title = "GAIN CONTROL", titleCl
     const m = new Map(); text(m, label, c, r, menuWord ? "r" : "w");
     return [{ id, r, c, m, w: textW(label) }];
   });
-  if (!allActs && unlocked < 5) text(map, unlocked < 2 ? "START WITH ACT I" : "PICK UP WHERE YOU LEFT OFF", 6, NR - 9, "m");
-  // the build number, lower right corner, so a player can say which version they're on
-  const ver = `V${VERSION}`; text(map, ver, NC - 6 - textW(ver), NR - 9, "m");
-  const fullRow = full ? (() => { const m = new Map(); text(m, "FULLSCREEN", NC - 6 - textW("FULLSCREEN"), NR - 17, "m"); return m; })() : null;
-  return { map, rows, fullRow };
+  if (!allActs && unlocked < 5) text(map, unlocked < 2 ? "START WITH ACT I" : "RESUME YOUR LAST ACT", 6, NR - 9, "m");
+  // lower right: the build number (so a player can say which version they're on), and under it the brand
+  const ver = `V${VERSION}`; text(map, ver, NC - 6 - textW(ver), NR - 21, "m");
+  const fullRow = full ? (() => { const m = new Map(); text(m, "FULLSCREEN", NC - 6 - textW("FULLSCREEN"), FULL_R, "m"); return m; })() : null;
+  return { map, rows, fullRow, megaRow: brand() };
+}
+// "a MEGAzine production", as on megazine.org's other works: MEGA in the big font with its pink pass slipped out of
+// register, zine small, raised and blue, in lowercase; a link to megazine.org
+const FULL_R = NR - 29, MEGA_R = NR - 12;
+const LOWER = { z: "000 111 001 010 111", i: "010 000 010 010 010", n: "000 110 101 101 101", e: "000 010 111 100 011" };
+function brand() {
+  const m = new Map(), r0 = MEGA_R, w = 3 + 2 + textW("MEGA", BIG) + 1 + 15 + 3 + textW("PRODUCTION");
+  let c = NC - 6 - w;
+  text(m, "A", c, r0 + 2, "m"); c += 5;
+  const mega = new Map(); text(mega, "MEGA", c, r0, "w", BIG);
+  for (const k of mega.keys()) { const [x, y] = k.split(",").map(Number); m.set(`${x + 1},${y}`, "r"); }   // the pink pass, one dot to the right
+  for (const [k, v] of mega) m.set(k, v);
+  c += textW("MEGA", BIG) + 1;
+  for (const ch of "zine") { LOWER[ch].split(" ").forEach((row, j) => [...row].forEach((b, i) => { if (b === "1") m.set(`${c + i},${r0 - 1 + j}`, "b"); })); c += 4; }
+  c += 2; text(m, "PRODUCTION", c, r0 + 2, "m");
+  return { m, c0: NC - 6 - w, w };
 }
 
 /* ---------------- drawing ---------------- */
-const CLS = { w: "lw", m: "lm", d: "ld", r: "lr", g: "lg", a: "la", x: "lx" };
+const CLS = { w: "lw", m: "lm", d: "ld", r: "lr", g: "lg", a: "la", x: "lx", b: "lb" };
 // shift: row → column offset (bands slipping); ghost: draw a red copy one column left; noise: stray LEDs; scan: a lit row
 function render(S, { shift = null, ghost = false, noise = 0, scan = -1 } = {}) {
   const dot = (c, r, k) => { c += shift ? (shift[r] || 0) : 0; if (c < 0 || c >= NC || r < 0 || r >= NR) return "";
@@ -100,13 +116,14 @@ function render(S, { shift = null, ghost = false, noise = 0, scan = -1 } = {}) {
       + `<g class="cur">${dot(R.c - 6, R.r, "g")}${dot(R.c - 5, R.r + 1, "g")}${dot(R.c - 4, R.r + 2, "g")}${dot(R.c - 5, R.r + 3, "g")}${dot(R.c - 6, R.r + 4, "g")}</g>`
       + `<rect x="${(R.c - 8) * P}" y="${(R.r - 1.5) * P}" width="${(R.w + 12) * P}" height="${MENU_DY * P}" fill="transparent"/></g>`;
   }
-  if (S.fullRow) s += `<g data-full class="ledbtn" style="cursor:pointer">${layer(S.fullRow)}<rect x="${(NC - 8 - textW("FULLSCREEN")) * P}" y="${(NR - 19) * P}" width="${(textW("FULLSCREEN") + 4) * P}" height="${9 * P}" fill="transparent"/></g>`;
+  if (S.fullRow) s += `<g data-full class="ledbtn" style="cursor:pointer">${layer(S.fullRow)}<rect x="${(NC - 8 - textW("FULLSCREEN")) * P}" y="${(FULL_R - 2) * P}" width="${(textW("FULLSCREEN") + 4) * P}" height="${9 * P}" fill="transparent"/></g>`;
+  if (S.megaRow) s += `<a href="https://megazine.org/" target="_blank" rel="noopener" data-mega class="ledbtn" aria-label="A megaZINE production: megazine.org">${layer(S.megaRow.m)}<rect x="${(S.megaRow.c0 - 2) * P}" y="${(MEGA_R - 3) * P}" width="${(S.megaRow.w + 4) * P}" height="${12 * P}" fill="transparent"/></a>`;
   if (noise) for (let i = 0; i < NC * NR * noise; i++) s += dot(Math.floor(Math.random() * NC), Math.floor(Math.random() * NR), Math.random() < .3 ? "r" : "w");
   if (scan >= 0) for (let c = 0; c < NC; c++) s += dot(c, scan, "g");
   return s;
 }
 export const LED_CSS = `
-:is(#card, .ledpanel) .lw { fill: var(--W); } :is(#card, .ledpanel) .la { fill: var(--A); } :is(#card, .ledpanel) .lx { fill: var(--X); } :is(#card, .ledpanel) .lm { fill: var(--M); } :is(#card, .ledpanel) .ld { fill: var(--N); } :is(#card, .ledpanel) .lr { fill: var(--R); } :is(#card, .ledpanel) .lg { fill: var(--G); }
+:is(#card, .ledpanel) .lw { fill: var(--W); } :is(#card, .ledpanel) .la { fill: var(--A); } :is(#card, .ledpanel) .lx { fill: var(--X); } :is(#card, .ledpanel) .lm { fill: var(--M); } :is(#card, .ledpanel) .ld { fill: var(--N); } :is(#card, .ledpanel) .lr { fill: var(--R); } :is(#card, .ledpanel) .lg { fill: var(--G); } :is(#card, .ledpanel) .lb { fill: var(--B); }
 :is(#card, .ledpanel) .ledbtn { cursor: pointer; } :is(#card, .ledpanel) .ledbtn .cur { display: none; }
 :is(#card, .ledpanel) .ledbtn:hover .lw, :is(#card, .ledpanel) .ledbtn:hover .lm { fill: var(--G); } :is(#card, .ledpanel) .ledbtn:hover .cur { display: inline; }
 `;
@@ -161,7 +178,7 @@ export async function titleExit(root, choice, { sfx = () => {}, ...opts } = {}) 
   const wait = (ms) => new Promise(res => setTimeout(res, ms));
   const bands = (n, amp) => { const s = {}; for (let k = 0; k < n; k++) { const r0 = Math.floor(Math.random() * NR), h = 3 + Math.floor(Math.random() * 10), d = (Math.random() < .5 ? -1 : 1) * (1 + Math.floor(Math.random() * amp * 1.6));
     for (let rr = r0; rr < r0 + h; rr++) s[rr] = d; } return s; };
-  const flat = (S, recolor = {}) => { const m = new Map(S.map); for (const R of S.rows) for (const [k, v] of R.m) m.set(k, recolor[R.id] || v); return { map: m, rows: [], fullRow: null }; };
+  const flat = (S, recolor = {}) => { const m = new Map(S.map); for (const R of S.rows) for (const [k, v] of R.m) m.set(k, recolor[R.id] || v); if (S.megaRow) for (const [k, v] of S.megaRow.m) m.set(k, v); return { map: m, rows: [], fullRow: null }; };
   const B = screen(opts), pick = flat(B, { [choice]: "g" });
   const idx = Math.max(0, +choice - 1);
   const T = flat(screen({ ...opts, title: "GAIN CONTROLLED", titleCls: "r", menuWord: [0, 1, 2, 3, 4].map(i => (i === idx ? "ACCEPTED" : "OBEY")), lit: 1, showTable: true }));
