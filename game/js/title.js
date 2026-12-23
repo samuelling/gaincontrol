@@ -62,8 +62,8 @@ const ACTS = [["1", "I", "SUBMISSION"], ["2", "II", "UNDER REVIEW"], ["3", "III"
 const MENU0 = 64, MENU_DY = 8;
 function screen({ unlocked = 1, allActs = false, title = "GAIN CONTROL", titleCls = "w", menuWord = null, lit = 0, full = true, showTable = false, sound = null } = {}) {
   const map = new Map(); if (showTable) table(map, lit);
-  // browsers keep a page silent until it's clicked: say so, top right, until the music is running
-  if (sound && !sound()) text(map, "CLICK FOR SOUND", NC - 6 - textW("CLICK FOR SOUND"), 6, "m");
+  // browsers keep a page silent until it's clicked: say so, lower right, until the music is running
+  if (sound && !sound()) text(map, "CLICK FOR SOUND", NC - 6 - textW("CLICK FOR SOUND"), NR - 9, "m");
   // clear a band behind the title so it reads, then the title, in the middle of the ring
   const tc = Math.max(1, center(title, BIG, 2));
   for (let r = 19; r < 40; r++) for (let c = tc - 3; c < tc + textW(title, BIG, 2) + 3; c++) map.delete(`${c},${r}`);
@@ -78,19 +78,22 @@ function screen({ unlocked = 1, allActs = false, title = "GAIN CONTROL", titleCl
     const m = new Map(); text(m, label, c, r, menuWord ? "r" : "w");
     return [{ id, r, c, m, w: textW(label) }];
   });
-  if (!allActs && unlocked < 5) text(map, unlocked < 2 ? "START WITH ACT I" : "RESUME YOUR LAST ACT", 6, NR - 9, "m");
-  // lower right: the build number (so a player can say which version they're on), and under it the brand
-  const ver = `V${VERSION}`; text(map, ver, NC - 6 - textW(ver), NR - 21, "m");
+  if (!allActs && unlocked < 5) text(map, unlocked < 2 ? "START WITH ACT I" : "PICK UP WHERE YOU LEFT OFF", 6, NR - 9, "m");
+  // lower right: the build number, so a player can say which version they're on
+  const ver = `V${VERSION}`; text(map, ver, NC - 6 - textW(ver), NR - 17, "m");
+  // up top, over the title like a presenting credit: the brand, with a band cleared behind it when the Round Table flashes in
+  const B = brand();
+  for (let r = MEGA_R - 3; r < MEGA_R + 9; r++) for (let c = B.c0 - 3; c < B.c0 + B.w + 3; c++) map.delete(`${c},${r}`);
   const fullRow = full ? (() => { const m = new Map(); text(m, "FULLSCREEN", NC - 6 - textW("FULLSCREEN"), FULL_R, "m"); return m; })() : null;
-  return { map, rows, fullRow, megaRow: brand() };
+  return { map, rows, fullRow, megaRow: B };
 }
 // "a MEGAzine production", as on megazine.org's other works: MEGA in the big font with its pink pass slipped out of
 // register, zine small, raised and blue, in lowercase; a link to megazine.org
-const FULL_R = NR - 29, MEGA_R = NR - 12;
+const FULL_R = NR - 25, MEGA_R = 6;
 const LOWER = { z: "000 111 001 010 111", i: "010 000 010 010 010", n: "000 110 101 101 101", e: "000 010 111 100 011" };
 function brand() {
   const m = new Map(), r0 = MEGA_R, w = 3 + 2 + textW("MEGA", BIG) + 1 + 15 + 3 + textW("PRODUCTION");
-  let c = NC - 6 - w;
+  const c0 = Math.round((NC - w) / 2); let c = c0;
   text(m, "A", c, r0 + 2, "m"); c += 5;
   const mega = new Map(); text(mega, "MEGA", c, r0, "w", BIG);
   for (const k of mega.keys()) { const [x, y] = k.split(",").map(Number); m.set(`${x + 1},${y}`, "r"); }   // the pink pass, one dot to the right
@@ -98,7 +101,7 @@ function brand() {
   c += textW("MEGA", BIG) + 1;
   for (const ch of "zine") { LOWER[ch].split(" ").forEach((row, j) => [...row].forEach((b, i) => { if (b === "1") m.set(`${c + i},${r0 - 1 + j}`, "b"); })); c += 4; }
   c += 2; text(m, "PRODUCTION", c, r0 + 2, "m");
-  return { m, c0: NC - 6 - w, w };
+  return { m, c0, w };
 }
 
 /* ---------------- drawing ---------------- */
